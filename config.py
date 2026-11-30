@@ -149,5 +149,14 @@ class Config:
         self.DOCUMENTS_DIRECTORY.mkdir(parents=True, exist_ok=True)
         self.CHROMA_DIRECTORY.mkdir(parents=True, exist_ok=True)
 
+        # LANGFUSE (evaluation tracing; disabled unless LANGFUSE_ENABLED=true)
+        self.LANGFUSE_ENABLED = os.getenv("LANGFUSE_ENABLED", "false").lower() == "true"
+        self.LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", "http://localhost:3000")
+        self.LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", "")
+        self.LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", "")
+
+        # EVALUATION
+        self.EVAL_API_URL = os.getenv("EVAL_API_URL", "http://127.0.0.1:8000/api/chat/")
+
         # LOGGING
         self.LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")

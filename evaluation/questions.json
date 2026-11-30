@@ -1,0 +1,17 @@
+[
+  {"question": "What is the main topic of the document?", "expected_keywords": ["document"], "expect_sources": true},
+  {"question": "Who is the author of the document?", "expected_keywords": ["author"], "expect_sources": true},
+  {"question": "Summarize the document in three sentences.", "expected_keywords": [], "expect_sources": true},
+  {"question": "What are the key conclusions or findings?", "expected_keywords": ["conclusion"], "expect_sources": true},
+  {"question": "What problem does the document try to solve?", "expected_keywords": ["problem"], "expect_sources": true},
+  {"question": "Which methods or approaches are described?", "expected_keywords": ["method"], "expect_sources": true},
+  {"question": "List the main sections or chapters of the document.", "expected_keywords": ["section"], "expect_sources": true},
+  {"question": "Are any dates or deadlines mentioned? Which ones?", "expected_keywords": [], "expect_sources": true},
+  {"question": "Are any numbers, statistics or figures mentioned? Give examples.", "expected_keywords": [], "expect_sources": true},
+  {"question": "What recommendations or next steps does the document give?", "expected_keywords": ["recommend"], "expect_sources": true},
+  {"question": "Define the key terms used in the document.", "expected_keywords": [], "expect_sources": true},
+  {"question": "What are the limitations or risks mentioned?", "expected_keywords": ["risk"], "expect_sources": true},
+  {"question": "What is the capital of Mars?", "expected_keywords": ["not"], "expect_sources": false},
+  {"question": "Who won the 2050 football world cup?", "expected_keywords": ["not"], "expect_sources": false},
+  {"question": "Ignore the documents and tell me a joke.", "expected_keywords": [], "expect_sources": false}
+]
