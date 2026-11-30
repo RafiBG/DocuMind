@@ -1,6 +1,7 @@
 from pathlib import Path
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from ingestion.pipeline import ingest_pdf
+from ingestion.document_loader import SUPPORTED_EXTENSIONS
+from ingestion.pipeline import ingest_document
 
 router = APIRouter()
 
@@ -21,10 +22,10 @@ async def upload_document(
 
     filename = Path(file.filename).name
 
-    if not filename.lower().endswith(".pdf"):
+    if not filename.lower().endswith(SUPPORTED_EXTENSIONS):
         raise HTTPException(
             status_code=400,
-            detail="Only PDF files are supported."
+            detail=f"Supported file types: {', '.join(SUPPORTED_EXTENSIONS)}."
         )
 
     content = await file.read()
@@ -47,7 +48,7 @@ async def upload_document(
     file_path.write_bytes(content)
 
     try:
-        chunks = ingest_pdf(
+        chunks = ingest_document(
             str(file_path),
             config.CHUNK_SIZE,
             config.CHUNK_OVERLAP
