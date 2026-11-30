@@ -1,0 +1,54 @@
+name: Tests and evaluation
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests -v
+
+  evaluate:
+    needs: test
+    runs-on: ubuntu-latest
+    # Runs against a cloud model: needs the LLM_API_KEY repository secret.
+    # Langfuse tracing turns on only if LANGFUSE_* secrets are set.
+    env:
+      PROVIDER: cloud
+      EMBEDDING_PROVIDER: cloud
+      EMBEDDING_MODEL: text-embedding-3-small
+      API_KEY: ${{ secrets.LLM_API_KEY }}
+      LANGFUSE_ENABLED: ${{ secrets.LANGFUSE_SECRET_KEY != '' }}
+      LANGFUSE_HOST: ${{ secrets.LANGFUSE_HOST }}
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      EVAL_MIN_SCORE: "0.5"
+    steps:
+      - name: Check secret
+        id: check
+        run: |
+          if [ -z "$API_KEY" ]; then echo "LLM_API_KEY not set, skipping evaluation"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.run
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.run
+        with:
+          python-version: "3.11"
+          cache: pip
+      - if: steps.check.outputs.run
+        run: pip install -r requirements.txt
+      - name: Start API and run evaluation
+        if: steps.check.outputs.run
+        run: |
+          python main.py > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 2; done
+          curl -sf -F "file=@evaluation/sample_document.md" http://127.0.0.1:8000/api/documents/upload
+          python -m evaluation.evaluate || { cat server.log; exit 1; }

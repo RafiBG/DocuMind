@@ -65,7 +65,8 @@ def run() -> int:
     if langfuse:
         langfuse.flush()
         print(f"Traces sent to Langfuse at {config.LANGFUSE_HOST}")
-    return 0
+    # CI gate: fail the run when answers drop below the minimum keyword recall
+    return 0 if avg["keyword_recall"] >= config.EVAL_MIN_SCORE else 1
 
 
 if __name__ == "__main__":

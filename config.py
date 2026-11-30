@@ -158,5 +158,7 @@ class Config:
         # EVALUATION
         self.EVAL_API_URL = os.getenv("EVAL_API_URL", "http://127.0.0.1:8000/api/chat/")
 
+        self.EVAL_MIN_SCORE = float(os.getenv("EVAL_MIN_SCORE", "0"))
+
         # LOGGING
         self.LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
