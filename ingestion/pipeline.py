@@ -1,17 +1,17 @@
 from pathlib import Path
 from langchain_core.documents import Document
-from ingestion.pdf_loader import load_pdf
+from ingestion.document_loader import load_document
 from ingestion.text_splitter import split_documents
 
 
-def ingest_pdf(
+def ingest_document(
     file_path: str,
     chunk_size: int,
     chunk_overlap: int
 ) -> list[Document]:
 
-    # Extract text from PDF
-    documents = load_pdf(file_path)
+    # Extract text from the document
+    documents = load_document(file_path)
 
     # Split extracted text into chunks
     chunks = split_documents(
