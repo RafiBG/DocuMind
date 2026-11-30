@@ -253,3 +253,10 @@ document.getElementById("theme-toggle").addEventListener("click", () => {
     document.documentElement.dataset.theme = next;
     localStorage.setItem("documind_theme", next);
 });
+
+
+// Load already uploaded documents on page load
+fetch("/api/documents/")
+    .then(response => response.json())
+    .then(result => result.documents.forEach(addDocument))
+    .catch(() => {});

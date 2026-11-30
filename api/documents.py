@@ -74,8 +74,12 @@ async def upload_document(
 
 
 @router.get("/")
-async def list_documents():
-    return {
-        "documents": [],
-        "message": "Document listing will be implemented later."
-    }
+async def list_documents(request: Request):
+    directory = Path(request.app.state.config.DOCUMENTS_DIRECTORY)
+
+    files = sorted(
+        (f for f in directory.glob("*") if f.suffix.lower() in SUPPORTED_EXTENSIONS),
+        key=lambda f: f.name.lower()
+    )
+
+    return {"documents": [f.name for f in files]}
