@@ -19,3 +19,5 @@ data/
 chroma_db/
 
 *.log
+
+.serena/

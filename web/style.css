@@ -15,6 +15,30 @@
     --user-message: #e9efff;
 }
 
+[data-theme="dark"] {
+    color-scheme: dark;
+    --background: #14161a;
+    --surface: #1c1f25;
+    --sidebar: #181b20;
+    --border: #2d323b;
+    --text: #e6e8ec;
+    --muted: #9aa1ad;
+    --accent: #5b7de8;
+    --accent-hover: #7391f0;
+    --user-message: #26304d;
+}
+
+.theme-toggle {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+    padding: 4px 8px;
+    font-size: 14px;
+}
+
 body {
     margin: 0;
     font-family: Arial, Helvetica, sans-serif;

@@ -245,3 +245,11 @@ questionInput.addEventListener("input", () => {
     questionInput.style.height =
         `${questionInput.scrollHeight}px`;
 });
+
+
+// Theme toggle
+document.getElementById("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("documind_theme", next);
+});
