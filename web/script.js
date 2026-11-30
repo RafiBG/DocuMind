@@ -25,7 +25,7 @@ const sendButton = document.getElementById("send-button");
 const chatMessages = document.getElementById("chat-messages");
 
 
-// Upload PDF
+// Upload document
 uploadInput.addEventListener("change", async () => {
     const file = uploadInput.files[0];
 
