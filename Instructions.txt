@@ -35,6 +35,7 @@ chromadb
 
 # Document processing
 pymupdf
+python-docx
 
 # HTTP and testing
 httpx
