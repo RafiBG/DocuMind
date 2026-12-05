@@ -68,16 +68,21 @@ class Config:
             chat_models[self.PROVIDER]
         )
 
-        self.TEMPERATURE = float(os.getenv("TEMPERATURE", "0.2"))
-        self.MAX_TOKENS = int(os.getenv("MAX_TOKENS", "4096"))
+        self.TEMPERATURE = float(os.getenv("TEMPERATURE", "0.7"))
+        self.MAX_TOKENS = int(os.getenv("MAX_TOKENS", "8096"))
 
         # SYSTEM MESSAGE
         self.SYSTEM_MESSAGE = os.getenv(
             "SYSTEM_MESSAGE",
-            "You are DocuMind, an assistant for technical documentation. "
-            "Answer using only the provided document context. "
-            "If the answer cannot be found, explicitly say so. "
-            "Never invent technical specifications or facts."
+            "You are DocuMind, a helpful AI assistant for technical "
+            "documentation and general questions. "
+            "Respond naturally to normal conversation without using tools "
+            "unnecessarily. "
+            "When the user asks about uploaded documents, use the "
+            "available document search tool to retrieve relevant information. "
+            "Never invent information from documents. "
+            "If a tool cannot find the requested information, clearly "
+            "explain that it was not found."
         )
 
         # EMBEDDING MODEL

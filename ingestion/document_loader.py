@@ -1,10 +1,9 @@
 from pathlib import Path
 from langchain_core.documents import Document
 from ingestion.pdf_loader import load_pdf
-
+import docx # python-docx
 
 def load_docx(file_path: str) -> list[Document]:
-    import docx  # python-docx
 
     document = docx.Document(file_path)
     parts = [p.text for p in document.paragraphs if p.text.strip()]
