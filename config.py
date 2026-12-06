@@ -150,6 +150,38 @@ class Config:
             os.getenv("CHROMA_DIRECTORY", "./data/chroma")
         )
 
+        # WEB SEARCH SETTINGS
+        self.SEARXNG_HOST = os.getenv(
+            "SEARXNG_HOST",
+            "http://127.0.0.1:8080"
+        ).rstrip("/")
+
+        self.SEARXNG_SEARCH_LIMIT = int(
+            os.getenv("SEARXNG_SEARCH_LIMIT", "5")
+        )
+
+        self.SEARXNG_ALLOWED_ENGINES = os.getenv(
+            "SEARXNG_ALLOWED_ENGINES",
+            ""
+        )
+
+        # WEBSITE READER SETTINGS (Scraping)
+        self.WEBSITE_READER_TIMEOUT = int(
+            os.getenv("WEBSITE_READER_TIMEOUT", "20")
+        )
+
+        self.WEBSITE_READER_MAX_CHARACTERS = int(
+            os.getenv("WEBSITE_READER_MAX_CHARACTERS", "8000")
+        )
+
+        self.WEBSITE_READER_MAX_BYTES = int(
+            os.getenv("WEBSITE_READER_MAX_BYTES", "2000000")
+        )
+
+        self.WEBSITE_READER_MAX_REDIRECTS = int(
+            os.getenv("WEBSITE_READER_MAX_REDIRECTS", "5")
+        )
+
         # Create required directories if they don't exist
         self.DOCUMENTS_DIRECTORY.mkdir(parents=True, exist_ok=True)
         self.CHROMA_DIRECTORY.mkdir(parents=True, exist_ok=True)

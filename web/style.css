@@ -253,8 +253,8 @@ body {
     border-radius: 12px;
 }
 
-/* Sources */
 
+/* Sources */
 .sources {
     margin-top: 15px;
 }
@@ -280,10 +280,36 @@ body {
     overflow-wrap: anywhere;
 }
 
+/* Document sources */
+.source-filename {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
 .source-page {
     color: var(--accent);
     font-weight: bold;
     flex-shrink: 0;
+}
+
+/* Website sources */
+.source-link {
+    display: block;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.source-link:hover {
+    text-decoration: underline;
+}
+
+.source-domain {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 3px;
 }
 
 .loading-message {
@@ -293,7 +319,6 @@ body {
 }
 
 /* Chat input */
-
 .chat-input-area {
     padding: 20px 30px;
     background: var(--background);
