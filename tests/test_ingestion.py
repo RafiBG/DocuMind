@@ -1,8 +1,7 @@
-
 from langchain_core.documents import Document
-
 from ingestion.text_splitter import split_documents
-
+import pytest
+from ingestion.document_loader import load_document
 
 def test_split_documents():
     text = "Technical documentation example. " * 100
@@ -19,8 +18,8 @@ def test_split_documents():
 
     chunks = split_documents(
         documents,
-        chunk_size=200,
-        chunk_overlap=30
+        chunk_size = 200,
+        chunk_overlap = 30
     )
 
     assert len(chunks) > 1
@@ -31,9 +30,7 @@ def test_split_documents():
 
 
 def test_load_text_and_unsupported(tmp_path):
-    import pytest
-    from ingestion.document_loader import load_document
-
+    
     note = tmp_path / "note.md"
     note.write_text("# Title\nSome text", encoding="utf-8")
     docs = load_document(str(note))

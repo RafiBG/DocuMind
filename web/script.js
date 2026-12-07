@@ -45,6 +45,10 @@ uploadInput.addEventListener("change", async () => {
         });
 
         const result = await response.json();
+        // Debugging: Log the API response to the console for inspection
+        console.log("[DocuMind] API response:", result);
+        console.log("[DocuMind] Tools used:", result.tools_used);
+        console.log("[DocuMind] Sources:", result.sources);
 
         if (!response.ok) {
             throw new Error(result.detail || "Upload failed.");
@@ -182,32 +186,74 @@ function addMessage(role, content, sources = []) {
 
     message.append(header, body);
 
-    if (role === "assistant" && sources.length > 0) {
-        const sourceContainer = document.createElement("div");
-        sourceContainer.className = "sources";
+    // Display sources
+    
+if (role === "assistant" && Array.isArray(sources) && sources.length > 0) {
+    console.log("[DocuMind] Sources received:", sources);
 
-        const sourceTitle = document.createElement("h3");
-        sourceTitle.textContent = "Sources";
+    const sourceContainer = document.createElement("div");
+    sourceContainer.className = "sources";
 
-        sourceContainer.appendChild(sourceTitle);
+    const sourceTitle = document.createElement("h3");
+    sourceTitle.textContent = "Sources";
 
-        for (const source of sources) {
-            const sourceItem = document.createElement("div");
-            sourceItem.className = "source-item";
+    sourceContainer.appendChild(sourceTitle);
+
+    for (const source of sources) {
+        const sourceItem = document.createElement("div");
+        sourceItem.className = "source-item";
+
+        // Website source from SearXNG or Website Reader.
+        if (source.source_type === "web" && source.url) {
+            let url;
+
+            try {
+                url = new URL(source.url);
+
+                // Only allow HTTP and HTTPS links.
+                if (!["http:", "https:"].includes(url.protocol)) {
+                    continue;
+                }
+            } catch {
+                continue;
+            }
+
+            const link = document.createElement("a");
+            link.className = "source-link";
+            link.textContent = source.title || url.hostname;
+            link.href = url.href;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+
+            const domain = document.createElement("span");
+            domain.className = "source-domain";
+            domain.textContent = source.domain || url.hostname;
+
+            sourceItem.append(link, domain);
+        }
+
+        // Uploaded document source.
+        else if (source.source_type === "document" || source.source) {
+            const filename = document.createElement("span");
+            filename.className = "source-filename";
+            filename.textContent = source.source || "Unknown document";
 
             const page = document.createElement("span");
             page.className = "source-page";
-            page.textContent = `Page ${source.page}`;
+            page.textContent = `Page ${source.page ?? "Unknown"}`;
 
-            const filename = document.createElement("span");
-            filename.textContent = source.source;
-
-            sourceItem.append(page, filename);
-            sourceContainer.appendChild(sourceItem);
+            sourceItem.append(filename, page);
         }
 
+        if (sourceItem.children.length > 0) {
+            sourceContainer.appendChild(sourceItem);
+        }
+    }
+
+    if (sourceContainer.querySelector(".source-item")) {
         message.appendChild(sourceContainer);
     }
+}
 
     chatMessages.appendChild(message);
 

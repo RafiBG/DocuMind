@@ -1,72 +1,87 @@
+"""
+Searches uploaded technical documents using the vector store.
+"""
 from typing import Any
-from tools.base_tool import BaseTool
+from langchain_core.tools import tool
 from rag.vector_store import VectorStoreService
 
 
-class DocumentSearchTool(BaseTool):
-    name = "document_search"
+def create_document_search_tool(
+    vector_store: VectorStoreService,
+    top_k: int = 5
+):
+    """Creates a document search tool using the provided vector store."""
 
-    description = (
-        "Search uploaded technical documents for information relevant "
-        "to the user's question. Use this when the user asks about "
-        "uploaded documents, technical specifications, procedures, "
-        "maintenance, or other information that may be in the manuals."
-    )
+    @tool(response_format="content_and_artifact")
+    def document_search(query: str) -> tuple[str, dict[str, Any]]:
+        """Search uploaded technical documents for relevant information.
 
-    parameters = {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "A clear search query describing the information to find."
-            }
-        },
-        "required": ["query"],
-        "additionalProperties": False
-    }
+        Use this tool when the user asks about uploaded manuals,
+        technical specifications, procedures, or maintenance information.
 
-    def __init__(self, vector_store: VectorStoreService, top_k: int = 5):
-        self.vector_store = vector_store
-        self.top_k = top_k
+        Args:
+            query: A clear description of the information to find.
+        """
 
-    def execute(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        query = arguments.get("query", "").strip()
+        query = query.strip()
 
         if not query:
-            return {
-                "success": False,
-                "message": "A search query is required.",
-                "results": [],
-                "sources": []
-            }
+            return (
+                "A search query is required.",
+                {
+                    "success": False,
+                    "results": [],
+                    "sources": []
+                }
+            )
 
-        documents = self.vector_store.search(
-            query,
-            k = self.top_k
-        )
+        documents = vector_store.search(query, k=top_k)
 
         results = []
         sources = []
 
         for document in documents:
+            content = document.page_content.strip()
+
+            if not content:
+                continue
+
             source = document.metadata.get("source", "Unknown")
             page = document.metadata.get("page", "Unknown")
 
             results.append({
-                "content": document.page_content,
+                "content": content,
                 "source": source,
                 "page": page
             })
 
             sources.append({
+                "source_type": "document",
                 "source": source,
                 "page": page
             })
 
-        return {
+        # Prepare the information that the LLM will receive.
+        if results:
+            content = "\n\n".join(
+                (
+                    f"Source: {item['source']}\n"
+                    f"Page: {item['page']}\n"
+                    f"Content: {item['content']}"
+                )
+                for item in results
+            )
+        else:
+            content = "No relevant information was found in the uploaded documents."
+
+        artifact = {
             "success": True,
             "query": query,
             "found": bool(results),
             "results": results,
             "sources": sources
         }
+
+        return content, artifact
+
+    return document_search

@@ -40,3 +40,5 @@ python-docx
 # HTTP and testing
 httpx
 pytest
+beautifulsoup4
+readability-lxml
