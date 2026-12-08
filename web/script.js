@@ -125,7 +125,7 @@ chatForm.addEventListener("submit", async (event) => {
     const loading = addLoadingMessage();
 
     try {
-        const response = await fetch("/api/chat/", {
+        const response = await fetch("/api/chat/stream", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -136,19 +136,88 @@ chatForm.addEventListener("submit", async (event) => {
             })
         });
 
-        const result = await response.json();
-
         if (!response.ok) {
+            const result = await response.json().catch(() => ({}));
             throw new Error(result.detail || "Chat request failed.");
         }
 
-        loading.remove();
+        // Bubble that grows as tokens arrive.
+        let streamBody = null;
+        let streamMessage = null;
+        let buffer = "";
 
-        addMessage(
-            "assistant",
-            result.answer,
-            result.sources
-        );
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) {
+                break;
+            }
+
+            buffer += decoder.decode(value, { stream: true });
+
+            // SSE events are separated by a blank line.
+            let separatorIndex;
+
+            while ((separatorIndex = buffer.indexOf("\n\n")) !== -1) {
+                const rawEvent = buffer.slice(0, separatorIndex);
+                buffer = buffer.slice(separatorIndex + 2);
+
+                for (const line of rawEvent.split("\n")) {
+                    if (!line.startsWith("data:")) {
+                        continue;
+                    }
+
+                    const event = JSON.parse(line.slice(5).trim());
+
+                    // A tool is running: update the status line.
+                    if (event.type === "status") {
+                        loading.textContent =
+                            `DocuMind is using ${event.tool}...`;
+                        continue;
+                    }
+
+                    // First token: replace the loader with the answer bubble.
+                    if (event.type === "token") {
+                        if (!streamBody) {
+                            loading.remove();
+
+                            const created = addMessage("assistant", "");
+                            streamMessage = created.message;
+                            streamBody = created.body;
+                            streamBody.classList.add("streaming");
+                        }
+
+                        streamBody.textContent += event.content;
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                        continue;
+                    }
+
+                    if (event.type === "error") {
+                        throw new Error(event.detail);
+                    }
+
+                    // Final event with sources.
+                    if (event.type === "done") {
+                        if (streamBody) {
+                            streamBody.classList.remove("streaming");
+                            renderSources(streamMessage, event.sources);
+                        } else {
+                            loading.remove();
+                            addMessage("assistant", event.answer, event.sources);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Safety net: stream ended without a done event.
+        if (streamBody) {
+            streamBody.classList.remove("streaming");
+        }
+
+        loading.remove();
 
     } catch (error) {
         loading.remove();
@@ -187,8 +256,24 @@ function addMessage(role, content, sources = []) {
     message.append(header, body);
 
     // Display sources
-    
-if (role === "assistant" && Array.isArray(sources) && sources.length > 0) {
+    if (role === "assistant") {
+        renderSources(message, sources);
+    }
+
+    chatMessages.appendChild(message);
+
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    return { message, body };
+}
+
+
+// Render source links under an assistant message
+function renderSources(message, sources = []) {
+    if (!Array.isArray(sources) || sources.length === 0) {
+        return;
+    }
+
     console.log("[DocuMind] Sources received:", sources);
 
     const sourceContainer = document.createElement("div");
@@ -253,11 +338,6 @@ if (role === "assistant" && Array.isArray(sources) && sources.length > 0) {
     if (sourceContainer.querySelector(".source-item")) {
         message.appendChild(sourceContainer);
     }
-}
-
-    chatMessages.appendChild(message);
-
-    chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
 

@@ -1,9 +1,9 @@
-
 """
 Coordinates the LLM, conversation history, and available tools.
 """
+import asyncio
 import logging
-from typing import Any
+from typing import Any, AsyncGenerator
 from langchain_core.messages import (
     SystemMessage,
     HumanMessage,
@@ -79,6 +79,130 @@ class AssistantService:
             return "\n".join(text_parts)
 
         return str(content)
+
+    @staticmethod
+    def _chunk_text(chunk: Any) -> str:
+        """Extracts readable text from a streamed chunk."""
+
+        content = getattr(chunk, "content", "")
+
+        if isinstance(content, str):
+            return content
+
+        if isinstance(content, list):
+            text_parts = []
+
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "text":
+                    text_parts.append(part.get("text", ""))
+
+            return "".join(text_parts)
+
+        return ""
+
+    async def run_stream(
+        self,
+        question: str,
+        history: list[dict[str, str]]
+    ) -> AsyncGenerator[dict, None]:
+        """Runs the assistant and yields events as they happen.
+
+        Event types:
+            {"type": "status", "tool": name}   a tool call is starting
+            {"type": "token", "content": text} a piece of the answer
+            {"type": "done", "answer": ..., "sources": [...], "tools_used": [...]}
+        """
+
+        messages = self._build_messages(question, history)
+
+        used_tools = []
+        sources = []
+        answer_parts = []
+
+        for _ in range(self.max_tool_iterations):
+
+            # Stream the model response token by token.
+            aggregated = None
+
+            async for chunk in self.model.astream(messages):
+                text = self._chunk_text(chunk)
+
+                if text:
+                    answer_parts.append(text)
+                    yield {"type": "token", "content": text}
+
+                # Chunks are combined so tool calls can be detected.
+                aggregated = chunk if aggregated is None else aggregated + chunk
+
+            # No tool calls means the answer is complete.
+            if aggregated is None or not aggregated.tool_calls:
+                break
+
+            # Preserve the assistant message containing tool calls.
+            messages.append(aggregated)
+
+            for tool_call in aggregated.tool_calls:
+
+                tool_name = tool_call["name"]
+                tool = self.tools.get(tool_name)
+
+                used_tools.append(tool_name)
+                yield {"type": "status", "tool": tool_name}
+
+                # Handle unknown tool names gracefully.
+                if tool is None:
+                    logger.warning("Unknown tool requested: %s", tool_name)
+
+                    messages.append(
+                        ToolMessage(
+                            content=f"Tool '{tool_name}' is not available.",
+                            tool_call_id=tool_call["id"]
+                        )
+                    )
+
+                    continue
+
+                try:
+                    # Tools run in a worker thread so the stream stays responsive.
+                    result = await asyncio.to_thread(tool.invoke, tool_call)
+
+                    messages.append(result)
+
+                    # Retrieve structured data separately from LLM content.
+                    artifact = result.artifact
+
+                    if isinstance(artifact, dict):
+                        sources.extend(artifact.get("sources", []))
+
+                except Exception:
+                    logger.exception(
+                        "Tool execution failed: %s",
+                        tool_name
+                    )
+
+                    messages.append(
+                        ToolMessage(
+                            content = "The tool encountered an error while executing.",
+                            tool_call_id = tool_call["id"]
+                        )
+                    )
+
+        else:
+            # Tool iteration limit reached.
+            # Stream with the unbound model so it cannot request more tools.
+            async for chunk in self.llm_service.model.astream(messages):
+                text = self._chunk_text(chunk)
+
+                if text:
+                    answer_parts.append(text)
+                    yield {"type": "token", "content": text}
+
+        yield {
+            "type": "done",
+            "answer": "".join(answer_parts),
+            "sources": self._unique_sources(sources),
+            "tools_used": used_tools
+        }
 
     def run(
         self,
