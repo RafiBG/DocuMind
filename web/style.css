@@ -435,4 +435,18 @@ body {
     .chat-input-area {
         padding: 12px;
     }
+
+    /* Blinking caret while the answer is streaming */
+    .message-content.streaming::after {
+        content: "\258B";
+        margin-left: 2px;
+        color: var(--accent);
+        animation: caret-blink 0.9s steps(2, start) infinite;
+    }
+
+    @keyframes caret-blink {
+        50% {
+            opacity: 0;
+        }
+    }
 }
