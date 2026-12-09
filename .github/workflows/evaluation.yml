@@ -51,4 +51,11 @@ jobs:
           python main.py > server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 2; done
           curl -sf -F "file=@evaluation/sample_document.md" http://127.0.0.1:8000/api/documents/upload
-          python -m evaluation.evaluate || { cat server.log; exit 1; }
+          python -m evaluation.evaluate --baseline || { cat server.log; exit 1; }
+      - name: Keep the results table
+        if: always() && steps.check.outputs.run
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-results
+          path: evaluation/results.md
+          if-no-files-found: ignore
