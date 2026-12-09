@@ -132,7 +132,8 @@ chatForm.addEventListener("submit", async (event) => {
             },
             body: JSON.stringify({
                 question: question,
-                conversation_id: conversationId
+                conversation_id: conversationId,
+                documents_only: document.getElementById("documents-only").checked
             })
         });
 
@@ -386,3 +387,13 @@ fetch("/api/documents/")
     .then(response => response.json())
     .then(result => result.documents.forEach(addDocument))
     .catch(() => {});
+
+
+// Switching to documents-only starts a new conversation, so earlier web
+// answers in the history cannot leak into it.
+document.getElementById("documents-only").addEventListener("change", (event) => {
+    if (event.target.checked) {
+        conversationId = crypto.randomUUID();
+        sessionStorage.setItem("documind_conversation_id", conversationId);
+    }
+});

@@ -16,6 +16,16 @@ from services.llm_service import LLMService
 
 logger = logging.getLogger(__name__)
 
+DOCUMENT_TOOL = "document_search"
+
+# Replaces the general system message, which allows answering without documents.
+DOCUMENTS_ONLY_MESSAGE = (
+    "You are DocuMind, an assistant for technical documentation. "
+    "Answer only from the uploaded documents, using the search results. "
+    "Never use your own knowledge. "
+    "If the answer is not in the documents, say that it was not found."
+)
+
 
 class AssistantService:
     def __init__(
@@ -38,14 +48,49 @@ class AssistantService:
         # Create a model that can call the registered tools.
         self.model = llm_service.bind_tools(tools)
 
+        # Documents-only mode: the model is never offered the web tools.
+        self.document_tools = {
+            name: tool
+            for name, tool in self.tools.items()
+            if name == DOCUMENT_TOOL
+        }
+        self.document_model = llm_service.bind_tools(
+            list(self.document_tools.values())
+        )
+
+    def _setup(self, documents_only: bool) -> tuple:
+        """Returns the model, the callable tools and the system message for a request."""
+
+        if not documents_only:
+            return self.model, self.tools, self.system_message
+
+        return self.document_model, self.document_tools, DOCUMENTS_ONLY_MESSAGE
+
+    def _forced_search(self, question: str, messages: list) -> list[dict]:
+        """Searches the documents before the model is asked, so it cannot skip it."""
+
+        call = {
+            "name": DOCUMENT_TOOL,
+            "args": {"query": question},
+            "id": "forced_search",
+            "type": "tool_call"
+        }
+        result = self.document_tools[DOCUMENT_TOOL].invoke(call)
+
+        messages.append(AIMessage(content="", tool_calls=[call]))
+        messages.append(result)
+
+        return list(result.artifact.get("sources", []))
+
     def _build_messages(
         self,
         question: str,
-        history: list[dict[str, str]]
+        history: list[dict[str, str]],
+        system_message: str
     ) -> list:
 
         messages = [
-            SystemMessage(content=self.system_message)
+            SystemMessage(content=system_message)
         ]
 
         for message in history:
@@ -103,7 +148,8 @@ class AssistantService:
     async def run_stream(
         self,
         question: str,
-        history: list[dict[str, str]]
+        history: list[dict[str, str]],
+        documents_only: bool = False
     ) -> AsyncGenerator[dict, None]:
         """Runs the assistant and yields events as they happen.
 
@@ -113,18 +159,24 @@ class AssistantService:
             {"type": "done", "answer": ..., "sources": [...], "tools_used": [...]}
         """
 
-        messages = self._build_messages(question, history)
+        model, tools, system_message = self._setup(documents_only)
+        messages = self._build_messages(question, history, system_message)
 
         used_tools = []
         sources = []
         answer_parts = []
+
+        if documents_only and DOCUMENT_TOOL in tools:
+            used_tools.append(DOCUMENT_TOOL)
+            yield {"type": "status", "tool": DOCUMENT_TOOL}
+            sources = await asyncio.to_thread(self._forced_search, question, messages)
 
         for _ in range(self.max_tool_iterations):
 
             # Stream the model response token by token.
             aggregated = None
 
-            async for chunk in self.model.astream(messages):
+            async for chunk in model.astream(messages):
                 text = self._chunk_text(chunk)
 
                 if text:
@@ -144,7 +196,7 @@ class AssistantService:
             for tool_call in aggregated.tool_calls:
 
                 tool_name = tool_call["name"]
-                tool = self.tools.get(tool_name)
+                tool = tools.get(tool_name)
 
                 used_tools.append(tool_name)
                 yield {"type": "status", "tool": tool_name}
@@ -207,17 +259,23 @@ class AssistantService:
     def run(
         self,
         question: str,
-        history: list[dict[str, str]]
+        history: list[dict[str, str]],
+        documents_only: bool = False
     ) -> dict:
 
-        messages = self._build_messages(question, history)
+        model, tools, system_message = self._setup(documents_only)
+        messages = self._build_messages(question, history, system_message)
 
         used_tools = []
         sources = []
 
+        if documents_only and DOCUMENT_TOOL in tools:
+            used_tools.append(DOCUMENT_TOOL)
+            sources = self._forced_search(question, messages)
+
         for _ in range(self.max_tool_iterations):
 
-            response = self.model.invoke(messages)
+            response = model.invoke(messages)
 
             # The model has finished if it doesn't request any tools.
             if not response.tool_calls:
@@ -233,7 +291,7 @@ class AssistantService:
             for tool_call in response.tool_calls:
 
                 tool_name = tool_call["name"]
-                tool = self.tools.get(tool_name)
+                tool = tools.get(tool_name)
 
                 used_tools.append(tool_name)
 

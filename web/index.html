@@ -12,7 +12,7 @@
             localStorage.getItem("documind_theme") ||
             (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     </script>
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 <body>
 
@@ -84,6 +84,11 @@
 
             <div class="chat-input-area">
 
+                <label class="documents-only">
+                    <input type="checkbox" id="documents-only">
+                    Documents only (no web search)
+                </label>
+
                 <form id="chat-form" class="chat-form">
                     <textarea
                         id="question-input"
@@ -110,7 +115,7 @@
 
     </div>
 
-    <script src="/static/script.js?v=2"></script>
+    <script src="/static/script.js?v=3"></script>
 
 </body>
 </html>
