@@ -285,7 +285,8 @@ function renderSources(message, sources = []) {
     sourceContainer.appendChild(sourceTitle);
 
     for (const source of sources) {
-        const sourceItem = document.createElement("div");
+        // A source with text is a <details>, so a click shows the excerpt.
+        const sourceItem = document.createElement(source.excerpt ? "details" : "div");
         sourceItem.className = "source-item";
 
         // Website source from SearXNG or Website Reader.
@@ -327,7 +328,16 @@ function renderSources(message, sources = []) {
             page.className = "source-page";
             page.textContent = `Page ${source.page ?? "Unknown"}`;
 
-            sourceItem.append(filename, page);
+            const head = source.excerpt ? document.createElement("summary") : sourceItem;
+            head.append(filename, " ", page);
+
+            if (source.excerpt) {
+                const excerpt = document.createElement("p");
+                excerpt.className = "source-excerpt";
+                excerpt.textContent = source.excerpt;
+
+                sourceItem.append(head, excerpt);
+            }
         }
 
         if (sourceItem.children.length > 0) {
