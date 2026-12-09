@@ -25,6 +25,16 @@ const sendButton = document.getElementById("send-button");
 const chatMessages = document.getElementById("chat-messages");
 
 
+// Switching to documents-only starts a new conversation, so earlier web
+// answers in the history cannot leak into it.
+document.getElementById("documents-only").addEventListener("change", (event) => {
+    if (event.target.checked) {
+        conversationId = crypto.randomUUID();
+        sessionStorage.setItem("documind_conversation_id", conversationId);
+    }
+});
+
+
 // Upload document
 uploadInput.addEventListener("change", async () => {
     const file = uploadInput.files[0];
@@ -132,7 +142,8 @@ chatForm.addEventListener("submit", async (event) => {
             },
             body: JSON.stringify({
                 question: question,
-                conversation_id: conversationId
+                conversation_id: conversationId,
+                documents_only: document.getElementById("documents-only").checked
             })
         });
 

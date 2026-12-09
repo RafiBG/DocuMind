@@ -367,6 +367,17 @@ body {
     cursor: not-allowed;
 }
 
+.documents-only {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    max-width: 850px;
+    margin: 0 auto 8px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
 .input-hint {
     max-width: 850px;
     margin: 10px auto 0;

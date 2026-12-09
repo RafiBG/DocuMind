@@ -19,6 +19,7 @@ class ChatRequest(BaseModel):
 
     question: str = Field(min_length=1)
     conversation_id: str = Field(min_length=1, max_length=100)
+    documents_only: bool = False
 
 # send_message is NO use now that we have send_message_stream, but we keep it for backward compatibility.
 @router.post("/")
@@ -45,7 +46,8 @@ def send_message(
     try:
         result = assistant.run(
             question = question,
-            history = history
+            history = history,
+            documents_only = chat_request.documents_only
         )
 
         answer = result["answer"]
@@ -103,7 +105,8 @@ async def send_message_stream(
         try:
             async for event in assistant.run_stream(
                 question = question,
-                history = history
+                history = history,
+                documents_only = chat_request.documents_only
             ):
                 if event["type"] == "token":
                     answer_parts.append(event["content"])
