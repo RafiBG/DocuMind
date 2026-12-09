@@ -1,6 +1,8 @@
+import shutil
+import tempfile
 from pathlib import Path
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from ingestion.document_loader import SUPPORTED_EXTENSIONS
+from ingestion.document_loader import SUPPORTED_EXTENSIONS, supported_files
 from ingestion.pipeline import ingest_document
 
 router = APIRouter()
@@ -42,40 +44,44 @@ async def upload_document(
             detail="File exceeds the 20 MB limit."
         )
 
-    file_path = Path(config.DOCUMENTS_DIRECTORY) / filename
-    file_path.parent.mkdir(parents=True, exist_ok=True)
+    documents_directory = Path(config.DOCUMENTS_DIRECTORY)
+    documents_directory.mkdir(parents=True, exist_ok=True)
 
-    file_path.write_bytes(content)
+    # The file is kept only if it can be indexed, so a failed upload leaves
+    # nothing in the list and does not replace an older good copy.
+    with tempfile.TemporaryDirectory() as staging:
+        staged_path = Path(staging) / filename
+        staged_path.write_bytes(content)
 
-    try:
-        chunks = ingest_document(
-            str(file_path),
-            config.CHUNK_SIZE,
-            config.CHUNK_OVERLAP
-        )
+        try:
+            chunks = ingest_document(
+                str(staged_path),
+                config.CHUNK_SIZE,
+                config.CHUNK_OVERLAP
+            )
 
-        stored_chunks = vector_store.add_documents(chunks)
+            stored_chunks = vector_store.add_documents(chunks)
+            shutil.move(staged_path, documents_directory / filename)
 
-        return {
-            "filename": filename,
-            "pages": len({
-                chunk.metadata["page"]
-                for chunk in chunks
-            }),
-            "chunks": stored_chunks,
-            "status": "success"
-        }
+            return {
+                "filename": filename,
+                "pages": len({
+                    chunk.metadata["page"]
+                    for chunk in chunks
+                }),
+                "chunks": stored_chunks,
+                "status": "success"
+            }
 
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Document processing failed: {str(e)}"
-        )
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Document processing failed: {str(e)}"
+            )
 
 
 @router.get("/")
-async def list_documents():
-    return {
-        "documents": [],
-        "message": "Document listing will be implemented later."
-    }
+def list_documents(request: Request):
+    files = supported_files(request.app.state.config.DOCUMENTS_DIRECTORY)
+
+    return {"documents": sorted((f.name for f in files), key=str.lower)}

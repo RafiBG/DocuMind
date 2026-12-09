@@ -43,6 +43,10 @@ LOADERS = {
 SUPPORTED_EXTENSIONS = tuple(LOADERS)
 
 
+def supported_files(directory) -> list[Path]:
+    return [f for f in Path(directory).glob("*") if f.suffix.lower() in LOADERS]
+
+
 def load_document(file_path: str) -> list[Document]:
     path = Path(file_path)
 
