@@ -362,6 +362,15 @@ class AssistantService:
                     source.get("page")
                 )
 
-            unique_sources[key] = source
+            seen = unique_sources.get(key)
+            excerpt = source.get("excerpt")
+
+            # Several chunks of one page become one source with all their text.
+            if seen and excerpt:
+                if excerpt not in seen.get("excerpt", ""):
+                    seen["excerpt"] = f"{seen.get('excerpt', '')}\n...\n{excerpt}"
+                continue
+
+            unique_sources[key] = dict(source)
 
         return list(unique_sources.values())

@@ -58,7 +58,8 @@ def create_document_search_tool(
             sources.append({
                 "source_type": "document",
                 "source": source,
-                "page": page
+                "page": page,
+                "excerpt": content
             })
 
         # Prepare the information that the LLM will receive.
