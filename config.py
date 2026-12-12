@@ -83,7 +83,7 @@ class Config:
             "Never invent information from documents. "
             "If a tool cannot find the requested information, clearly "
             "explain that it was not found."
-        )
+        ).replace("\\n", "\n")
 
         # EMBEDDING MODEL
         self.EMBEDDING_PROVIDER = os.getenv(

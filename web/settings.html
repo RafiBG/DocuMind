@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuMind — Settings</title>
+
+    <script>
+        document.documentElement.dataset.theme =
+            localStorage.getItem("documind_theme") ||
+            (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    </script>
+     <link rel="stylesheet" href="/static/style.css?v=5">
+     <link rel="stylesheet" href="/static/settings.css?v=1">
+</head>
+<body>
+
+    <header class="settings-topbar">
+        <div class="settings-topbar-inner">
+            <h1>DocuMind Settings</h1>
+            <nav class="settings-nav">
+                <a href="/" class="settings-nav-item active">Go back to chat</a>
+                <!-- <a href="/settings" class="settings-nav-item active">Settings</a> -->
+            </nav>
+        </div>
+    </header>
+
+    <main class="settings-container">
+        <form id="settings-form">
+
+            <div id="settings-groups">
+                <p class="settings-loading">Loading settings…</p>
+            </div>
+
+            <hr class="settings-divider">
+
+            <div class="settings-actions">
+                <button type="submit" class="save-button">Save settings</button>
+                <span id="settings-status" class="settings-status"></span>
+            </div>
+
+            <p class="settings-note">
+                <!--<strong>Note:</strong> Restart the program after saving to apply changes.-->
+            </p>
+
+        </form>
+    </main>
+
+    <script src="/static/settings.js?v=3"></script>
+
+</body>
+</html>

@@ -51,3 +51,8 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "healthy"}
+
+# Serve the settings page
+@app.get("/settings")
+async def settings_page():
+    return FileResponse(WEB_DIRECTORY / "settings.html")
