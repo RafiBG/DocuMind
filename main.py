@@ -12,6 +12,7 @@ from rag.vector_store import VectorStoreService
 from tools.document_search import create_document_search_tool
 from tools.searxng_search import create_searxng_search_tool
 from tools.website_reader import create_website_reader_tool
+from tools.datetime_tool import current_datetime
 
 def open_browser(config: Config):
     try:
@@ -56,7 +57,8 @@ def main():
         tools = [
             document_search,
             searxng_search,
-            website_reader
+            website_reader,
+            current_datetime
         ]
 
         # Initialize the AI assistant
