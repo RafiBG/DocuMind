@@ -96,7 +96,7 @@ function buildField(setting) {
 
         const text = document.createElement("span");
         text.className = "toggle-text";
-        text.textContent = "Hidden by default";
+        text.textContent = "";
 
         toggleContainer.append(button, text);
         field.appendChild(toggleContainer);
