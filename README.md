@@ -83,7 +83,39 @@ EMBEDDING_MODEL=embeddinggemma:300m
 
 и изтеглете моделите с `ollama pull`.
 
-За търсене в интернет SearXNG трябва да връща JSON (`search.formats` в неговия `settings.yml` да съдържа `json`).
+## SearXNG (Web Search)
+
+За интернет търсене е необходим работещ [Docker](https://www.docker.com/) и SearXNG контейнер.
+
+**1. Стартиране на SearXNG**
+
+От основната директория на проекта изпълнете:
+
+```bash
+docker run -d -p 8080:8080 -v "${PWD}/searxng:/etc/searxng" --name searxng_container searxng/searxng
+```
+Windows CMD: заменете ${PWD} с %cd%.
+
+**2. Настройка**
+
+Отворете searxng/settings.yml и добавете или проверете следните настройки:
+```
+use_default_settings: True
+server:
+    secret_key: "RandomTextForSecretKey"
+    bind_address: "0.0.0.0"
+search:
+    formats:
+        - html
+        - json
+```
+**3. Конфигурация на DocuMind**
+
+В .env задайте:
+SEARXNG_HOST=http://127.0.0.1:8080
+
+
+Важно: SearXNG Docker контейнерът трябва да работи във фонов режим, за да е достъпно интернет търсенето.
 
 ## Стартиране
 
