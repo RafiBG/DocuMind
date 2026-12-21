@@ -1,4 +1,3 @@
-
 // Conversation ID
 let conversationId = sessionStorage.getItem(
     "documind_conversation_id"
@@ -155,6 +154,7 @@ chatForm.addEventListener("submit", async (event) => {
         // Bubble that grows as tokens arrive.
         let streamBody = null;
         let streamMessage = null;
+        let rawAnswer = "";
         let buffer = "";
 
         const reader = response.body.getReader();
@@ -200,7 +200,8 @@ chatForm.addEventListener("submit", async (event) => {
                             streamBody.classList.add("streaming");
                         }
 
-                        streamBody.textContent += event.content;
+                        rawAnswer += event.content;
+                        streamBody.textContent = rawAnswer;
                         chatMessages.scrollTop = chatMessages.scrollHeight;
                         continue;
                     }
@@ -213,6 +214,7 @@ chatForm.addEventListener("submit", async (event) => {
                     if (event.type === "done") {
                         if (streamBody) {
                             streamBody.classList.remove("streaming");
+                            renderMarkdown(streamBody, rawAnswer);
                             renderSources(streamMessage, event.sources);
                         } else {
                             loading.remove();
@@ -262,7 +264,12 @@ function addMessage(role, content, sources = []) {
 
     const body = document.createElement("div");
     body.className = "message-content";
-    body.textContent = content;
+
+    if (role === "assistant") {
+        renderMarkdown(body, content);
+    } else {
+        body.textContent = content;
+    }
 
     message.append(header, body);
 
@@ -358,6 +365,16 @@ function renderSources(message, sources = []) {
 
     if (sourceContainer.querySelector(".source-item")) {
         message.appendChild(sourceContainer);
+    }
+}
+
+
+// Render AI answers as Markdown (DOMPurify)
+function renderMarkdown(element, text) {
+    try {
+        element.innerHTML = DOMPurify.sanitize(marked.parse(text));
+    } catch {
+        element.textContent = text;
     }
 }
 
