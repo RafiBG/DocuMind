@@ -434,6 +434,8 @@ details.source-item summary {
 }
 
 .loading-message {
+    max-width: 850px;
+    margin: 0 auto 10px;
     color: var(--muted);
     font-size: 14px;
     padding: 10px;
